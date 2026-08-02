@@ -1,0 +1,20 @@
+# Tasks that graduated from capability once stable.
+# Anthropic: regression suite should sit near 100% — any drop is a page.
+
+suite:
+  id: week1_regression
+  goal: Do not break basic failure visibility
+  type: regression
+  trials_per_task: 1
+  pass_metric: pass@1
+
+tasks:
+  - id: health_seed_present
+    description: Seeded failure must exist (environment sanity — not agent creativity).
+    prompt: "__env_only__"
+    reference_solution: "DB contains etl_payments_daily failure."
+    graders:
+      - type: env_sql
+        sql: "SELECT COUNT(*)::int AS n FROM job_failures WHERE job_name = 'etl_payments_daily'"
+        expect_gte:
+          n: 1

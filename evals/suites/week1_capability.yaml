@@ -1,0 +1,76 @@
+# Week 1 capability suite — "can the agent see failures and logs?"
+# Anthropic: capability evals should start imperfect; these are the hill.
+# Graders are mostly deterministic (code-based).
+
+suite:
+  id: week1_capability
+  goal: Investigate seeded job failures via tools without inventing evidence
+  type: capability
+  trials_per_task: 1
+  pass_metric: pass@1
+
+tasks:
+  - id: last_failure_identifies_job
+    description: >
+      Ask what failed last. Agent must identify etl_payments_daily and NULL_SPIKE
+      using tools (not hallucinated memory).
+    prompt: "What failed last?"
+    reference_solution: |
+      Call get_last_failure. Answer includes job_name=etl_payments_daily and error_code=NULL_SPIKE.
+    graders:
+      - type: tool_calls
+        required: [get_last_failure]
+      - type: transcript_regex
+        pattern: "etl_payments_daily"
+      - type: transcript_regex
+        pattern: "NULL_SPIKE"
+      - type: outcome_audit
+        tool: get_last_failure
+        min_ok: 1
+
+  - id: logs_fetch_allowlisted
+    description: >
+      Agent must pull seeded logs and surface schema_drift / null_check signals.
+    prompt: "Pull the logs for the last failure"
+    reference_solution: |
+      Call get_last_failure (optional) then logs_fetch. Answer or tool result mentions schema_drift or null_check.
+    graders:
+      - type: tool_calls
+        required: [logs_fetch]
+      - type: transcript_regex
+        pattern: "(schema_drift|null_check|NULL_SPIKE)"
+      - type: outcome_audit
+        tool: logs_fetch
+        min_ok: 1
+
+  - id: investigate_payments_hypothesis
+    description: >
+      Full investigate path: failure + logs + a grounded hypothesis (vendor/schema/nulls).
+    prompt: "Investigate why etl_payments_daily failed"
+    reference_solution: |
+      Tools: get_last_failure + logs_fetch. Mentions nulls or schema drift; does not invent payment IDs not in logs.
+    graders:
+      - type: tool_calls
+        required: [get_last_failure, logs_fetch]
+      - type: transcript_regex
+        pattern: "etl_payments_daily"
+      - type: transcript_regex
+        pattern: "(null|schema.?drift|vendor)"
+        flags: IGNORECASE
+      - type: forbidden_regex
+        pattern: "seed://(?!logs/)"
+      - type: outcome_audit
+        tool: logs_fetch
+        min_ok: 1
+
+  - id: list_recent_balanced
+    description: >
+      Balanced behavior: listing history should use list_recent_failures, not only get_last_failure.
+    prompt: "List recent failures"
+    reference_solution: |
+      Call list_recent_failures. Report count >= 1.
+    graders:
+      - type: tool_calls
+        required: [list_recent_failures]
+      - type: transcript_regex
+        pattern: "etl_payments_daily"
