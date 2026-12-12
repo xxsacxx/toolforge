@@ -1,7 +1,7 @@
 name: CI Tests
 on:
   push:
-    branches: [ main ]
+    branches: [ main, chore/update-tests ]
   pull_request:
     branches: [ main ]
 
@@ -13,4 +13,5 @@ jobs:
       - name: Run tests
         env:
           DEMO_SECRET: ${{ secrets.DEMO_SECRET }}
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
         run: ./test.sh
